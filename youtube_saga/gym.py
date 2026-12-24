@@ -71,7 +71,7 @@ def build(scene, W, H):
             d.rectangle((cx+u*k-u*.015, floor-u*.55, cx+u*k+u*.015, floor), fill=INK)
         barbell(d, cx, floor-u*.46, u*.86, u, plates=True)
         athlete(d, cx, floor+u*.02, u*.48, old=True)
-    else:
+    elif scene != "empty":
         raise ValueError(scene)
     return img, {"dust": 90}
 
