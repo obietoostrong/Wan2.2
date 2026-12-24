@@ -7,6 +7,7 @@ from art import build, font, AMBER
 from story import EPISODE_1, SHORTS, SERIES
 
 FPS, SR = 24, 24000
+SPEED = .92
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "output")
 
 def narrate(k, beats):
@@ -15,7 +16,7 @@ def narrate(k, beats):
     for scene, text in beats:
         start = t
         for chunk in split(text):
-            a, sr = k.create(chunk, voice="bm_george", speed=.92, lang="en-gb")
+            a, sr = k.create(chunk, voice="bm_george", speed=SPEED, lang="en-gb")
             assert sr == SR
             caps.append((t, t+len(a)/SR, chunk))
             gap = .28
@@ -122,6 +123,11 @@ def animate(bg, fx, t, W, H):
             px = x + rng.uniform(-.2, .2)*hh
             py = y - hh*.6 + (rng.random()*hh*.6 + t*hh*.7) % (hh*.6)
             d.line((px, py, px, py+hh*.022), fill=(160, 200, 230, 170), width=2)
+    for i in range(fx.get("snow", 0)):
+        r = rng.uniform(2, 5.5)
+        x = (rng.random()*bw + math.sin(t*1.1+i)*18) % bw
+        y = (rng.random()*bh + t*(18+r*16)) % bh
+        d.ellipse((x-r, y-r, x+r, y+r), fill=(255, 255, 255, int(70+r*26)))
     for i in range(fx.get("dust", 0)):
         x = (rng.random()*bw + t*rng.uniform(-9, 14)) % bw
         y = (rng.random()*bh + t*rng.uniform(-8, 6) + math.sin(t*.7+i)*9) % bh
@@ -187,15 +193,17 @@ def encode_part(job):
 def stamp(t):
     ms = int(t*1000); return f"{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}"
 
-def render(k, name, beats, W, H, pool):
+def render(k, name, beats, W, H, pool, cards=None):
     voice, caps, scenes = narrate(k, beats)
     mix = score(voice)
     wav = f"{OUT}/{name}.wav"
     with wave.open(wav, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix*32767).astype(np.int16).tobytes())
     open(f"{OUT}/{name}.srt", "w").write("".join(f"{i}\n{stamp(a)} --> {stamp(b)}\n{c}\n\n" for i, (a, b, c) in enumerate(caps, 1)))
+    custom = cards
     cards = {"title": (SERIES, "Part One: The Keeper"), "end": (SERIES, "Part Two: The Tide  -  coming soon")}
     if H > W: cards["end"] = (SERIES, "Part One is on the channel")
+    if custom is not None: cards = custom
     total = int(len(voice)/SR*FPS); chunk = FPS*10
     jobs = [(f"{OUT}/{name}_{i:04}.mp4", W, H, a, min(a+chunk, total), scenes, caps, cards) for i, a in enumerate(range(0, total, chunk))]
     pool.map(encode_part, jobs, chunksize=1)
