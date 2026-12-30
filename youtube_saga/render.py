@@ -8,6 +8,7 @@ from story import EPISODE_1, SHORTS, SERIES
 
 FPS, SR = 24, 24000
 SPEED = .92
+CAPTION_Y = .72
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "output")
 
 def narrate(k, beats):
@@ -174,7 +175,7 @@ def frame(scene, start, end, t, W, H, cap, card):
         text_block(im, big, H*.4, int(u*(.1 if tall else .11)), (240, 233, 214))
         text_block(im, small, H*.4+u*.17, int(u*.042), AMBER, "Italic")
     if cap:
-        text_block(im, cap, H*(.72 if tall else .895), int(u*(.064 if tall else .048)), (255, 255, 255))
+        text_block(im, cap, H*(CAPTION_Y if tall else .895), int(u*(.064 if tall else .048)), (255, 255, 255))
     return im.convert("RGB")
 
 def encode_part(job):
